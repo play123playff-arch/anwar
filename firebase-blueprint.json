@@ -1,0 +1,425 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized AL ANWAR administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ReadingItem": {
+      "title": "ReadingItem",
+      "description": "Magazine or Story published to the Reading Library.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["magazine", "stories"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "contentText": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "pdfUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "pdfName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "category",
+        "title",
+        "author",
+        "description",
+        "contentText",
+        "pdfUrl",
+        "pdfName",
+        "coverUrl",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AchievementItem": {
+      "title": "AchievementItem",
+      "description": "Student artistic achievement photo or video entry.",
+      "type": "object",
+      "properties": {
+        "mediaType": {
+          "type": "string",
+          "enum": ["photo", "video"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "mediaType",
+        "mediaUrl",
+        "fileName",
+        "title",
+        "caption",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskQuestion": {
+      "title": "TaskQuestion",
+      "description": "Daily quiz question (10 slots per IST date, 10 coins each).",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "slot": {
+          "type": "integer"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "options": {
+          "type": "array"
+        },
+        "correctIndex": {
+          "type": "integer"
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "date",
+        "slot",
+        "question",
+        "options",
+        "correctIndex",
+        "coins",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private participant profile containing PII (owner and admin only).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalCoins": {
+          "type": "integer"
+        },
+        "todayCoins": {
+          "type": "integer"
+        },
+        "todayDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "address",
+        "email",
+        "photoUrl",
+        "totalCoins",
+        "todayCoins",
+        "todayDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskAttempt": {
+      "title": "TaskAttempt",
+      "description": "Single immutable first-attempt record per user and question.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "slot": {
+          "type": "integer"
+        },
+        "selectedIndex": {
+          "type": "integer"
+        },
+        "isCorrect": {
+          "type": "boolean"
+        },
+        "coinsAwarded": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "questionId",
+        "date",
+        "slot",
+        "selectedIndex",
+        "isCorrect",
+        "coinsAwarded",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntryDoc": {
+      "title": "LeaderboardEntryDoc",
+      "description": "Public leaderboard scoreboard entry without private street address or email.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "locality": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalCoins": {
+          "type": "integer"
+        },
+        "dailyCoins": {
+          "type": "integer"
+        },
+        "dailyDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weeklyCoins": {
+          "type": "integer"
+        },
+        "weeklyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "monthlyCoins": {
+          "type": "integer"
+        },
+        "monthlyKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "locality",
+        "photoUrl",
+        "totalCoins",
+        "dailyCoins",
+        "dailyDate",
+        "weeklyCoins",
+        "weeklyKey",
+        "monthlyCoins",
+        "monthlyKey",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory."
+    },
+    "/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/ReadingItem" },
+      "description": "Published magazines and stories."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/AchievementItem" },
+      "description": "Published student artistic achievements."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskQuestion" },
+      "description": "Daily quiz questions (1..10 per IST date)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user profiles storing PII (name, address, email)."
+    },
+    "/users/{userId}/attempts/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskAttempt" },
+      "description": "Immutable first-attempt quiz records owned by the user."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntryDoc" },
+      "description": "Publicly readable coin leaderboard entries (no PII)."
+    }
+  }
+}

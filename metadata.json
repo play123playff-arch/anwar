@@ -1,0 +1,6 @@
+{
+  "name": "AL ANWAR",
+  "description": "AL ANWAR Islamic Centre — Live reading magazines & stories, student artistic achievements, daily coin tasks, and community leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

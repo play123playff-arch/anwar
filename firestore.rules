@@ -1,0 +1,324 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'play123playff@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidMonthStr(m) {
+      return m is string && m.size() == 7 && m.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReading(data) {
+      return data.keys().hasAll([
+          'category', 'title', 'author', 'description', 'contentText',
+          'pdfUrl', 'pdfName', 'coverUrl', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'category', 'title', 'author', 'description', 'contentText',
+          'pdfUrl', 'pdfName', 'coverUrl', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.category in ['magazine', 'stories'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.author is string && data.author.size() <= 120 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.contentText is string && data.contentText.size() <= 50000 &&
+        data.pdfUrl is string && data.pdfUrl.size() <= 500 &&
+        data.pdfName is string && data.pdfName.size() <= 200 &&
+        data.coverUrl is string && data.coverUrl.size() <= 500 &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll([
+          'mediaType', 'mediaUrl', 'fileName', 'title', 'caption',
+          'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'mediaType', 'mediaUrl', 'fileName', 'title', 'caption',
+          'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.mediaType in ['photo', 'video'] &&
+        data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 500 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.caption is string && data.caption.size() <= 500 &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'date', 'slot', 'question', 'options', 'correctIndex',
+          'coins', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'date', 'slot', 'question', 'options', 'correctIndex',
+          'coins', 'authorUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidDateStr(data.date) &&
+        data.slot is int && data.slot >= 1 && data.slot <= 10 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 500 &&
+        data.options is list && data.options.size() == 4 &&
+        data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 200 &&
+        data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 200 &&
+        data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 200 &&
+        data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 200 &&
+        data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3 &&
+        data.coins is int && data.coins == 10 &&
+        isValidId(data.authorUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'address', 'email', 'photoUrl',
+          'totalCoins', 'todayCoins', 'todayDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'name', 'address', 'email', 'photoUrl',
+          'totalCoins', 'todayCoins', 'todayDate', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 200 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.photoUrl is string && data.photoUrl.size() <= 500 &&
+        data.totalCoins is int && data.totalCoins >= 0 && data.totalCoins <= 1000000 &&
+        data.todayCoins is int && data.todayCoins >= 0 && data.todayCoins <= 1000 &&
+        isValidDateStr(data.todayDate) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTaskAttempt(data, userId, taskId) {
+      return data.keys().hasAll([
+          'userId', 'questionId', 'date', 'slot', 'selectedIndex',
+          'isCorrect', 'coinsAwarded', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'questionId', 'date', 'slot', 'selectedIndex',
+          'isCorrect', 'coinsAwarded', 'createdAt'
+        ]) &&
+        isValidId(data.userId) && data.userId == userId &&
+        isValidId(data.questionId) && data.questionId == taskId &&
+        isValidDateStr(data.date) &&
+        data.slot is int && data.slot >= 1 && data.slot <= 10 &&
+        data.selectedIndex is int && data.selectedIndex >= 0 && data.selectedIndex <= 3 &&
+        data.isCorrect is bool &&
+        data.coinsAwarded is int && (data.coinsAwarded == 0 || data.coinsAwarded == 10) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'name', 'locality', 'photoUrl',
+          'totalCoins', 'dailyCoins', 'dailyDate',
+          'weeklyCoins', 'weeklyKey', 'monthlyCoins', 'monthlyKey', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'name', 'locality', 'photoUrl',
+          'totalCoins', 'dailyCoins', 'dailyDate',
+          'weeklyCoins', 'weeklyKey', 'monthlyCoins', 'monthlyKey', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 100 &&
+        data.photoUrl is string && data.photoUrl.size() <= 500 &&
+        data.totalCoins is int && data.totalCoins >= 0 && data.totalCoins <= 1000000 &&
+        data.dailyCoins is int && data.dailyCoins >= 0 && data.dailyCoins <= 1000 &&
+        isValidDateStr(data.dailyDate) &&
+        data.weeklyCoins is int && data.weeklyCoins >= 0 && data.weeklyCoins <= 10000 &&
+        data.weeklyKey is string && data.weeklyKey.size() >= 1 && data.weeklyKey.size() <= 20 &&
+        data.monthlyCoins is int && data.monthlyCoins >= 0 && data.monthlyCoins <= 50000 &&
+        isValidMonthStr(data.monthlyKey) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection check document used by startup testConnection()
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Admin directory
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming(), uid) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // Reading Library (public magazines & stories)
+    match /readings/{readingId} {
+      allow get: if isValidId(readingId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(readingId) && isValidReading(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(readingId) && isValidReading(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'title', 'author', 'description', 'contentText',
+          'pdfUrl', 'pdfName', 'coverUrl', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(readingId);
+    }
+
+    // Student Achievements (public photos & videos)
+    match /achievements/{achievementId} {
+      allow get: if isValidId(achievementId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(achievementId) && isValidAchievement(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(achievementId) && isValidAchievement(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'mediaType', 'mediaUrl', 'fileName', 'title', 'caption', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(achievementId);
+    }
+
+    // Daily Quiz Tasks (10 slots per IST date)
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(taskId) && isValidTask(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(taskId) && isValidTask(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'date', 'slot', 'question', 'options', 'correctIndex', 'coins', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(taskId);
+    }
+
+    // Private User Profiles (PII Isolated: email & street address restricted to owner/admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        isValidUserPrivateProfile(incoming(), userId) &&
+        incoming().totalCoins == 0 &&
+        incoming().todayCoins == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidUserPrivateProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'photoUrl', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['totalCoins', 'todayCoins', 'todayDate', 'updatedAt']) &&
+            incoming().totalCoins >= existing().totalCoins &&
+            incoming().totalCoins <= existing().totalCoins + 10)
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Immutable First-Attempt Subcollection (Master Gate checks parent user & target task)
+      match /attempts/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin() || (isOwner(userId) && resource.data.userId == request.auth.uid);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(taskId) &&
+          isValidTaskAttempt(incoming(), userId, taskId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          exists(/databases/$(database)/documents/tasks/$(taskId));
+        allow update, delete: if false;
+      }
+    }
+
+    // Public Leaderboard Entries (No PII: no email or street address)
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().totalCoins == 0 &&
+        incoming().dailyCoins == 0 &&
+        incoming().weeklyCoins == 0 &&
+        incoming().monthlyCoins == 0 &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'locality', 'photoUrl', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalCoins', 'dailyCoins', 'dailyDate',
+              'weeklyCoins', 'weeklyKey', 'monthlyCoins', 'monthlyKey', 'updatedAt'
+            ]) &&
+            incoming().totalCoins >= existing().totalCoins &&
+            incoming().totalCoins <= existing().totalCoins + 10)
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}
